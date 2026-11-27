@@ -32,7 +32,7 @@ jobs:
 
       - name: Generate config files
         run: |
-          # Generate .env
+          # Gera o .env
           if [ "${{ secrets.SERVER_PROTOCOL }}" = "https" ]; then
             CADDY_ADDR="${{ secrets.SERVER_HOST }}"
           else
@@ -61,7 +61,7 @@ jobs:
           REVERB_APP_SECRET=${{ secrets.REVERB_APP_SECRET }}
           EOF
 
-          # Generate docker-compose.yml
+          # Gera o docker-compose.yml
           cat > /tmp/docker-compose.yml << 'EOF'
           name: projeto-unifil-infra
 
@@ -170,11 +170,11 @@ jobs:
             caddy_config:
           EOF
 
-          # Encode files as base64
+          # Codifica os arquivos em base64
           ENV_B64=$(base64 -w0 /tmp/.env)
           COMPOSE_B64=$(base64 -w0 /tmp/docker-compose.yml)
 
-          # Create JSON parameters file
+          # Cria o arquivo JSON de parâmetros
           cat > /tmp/params.json << JSONEOF
           {
             "commands": [
