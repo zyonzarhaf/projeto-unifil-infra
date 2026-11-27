@@ -13,20 +13,20 @@ Sistema multi-repo containerizado com deploy automatizado na AWS.
 ┌─────────────────────────────────────────────────────────────┐
 │                    Caddy (Reverse Proxy)                    │
 │                     :80 / :443 (HTTPS)                      │
-└───────────────┬─────────────────────────────┬───────────────┘
-                │                             │
-         /api/* │                             │ /*
-                ▼                             ▼
-┌───────────────────────────┐   ┌───────────────────────────┐
-│      API (Laravel)        │   │   Frontend (React/Vite)   │
-│          :8000            │   │   (static files em prod)  │
-└─────────────┬─────────────┘   └───────────────────────────┘
-              │
-              ▼
-┌───────────────────────────┐
-│   PostgreSQL 16           │
-│        :5432              │
-└───────────────────────────┘
+└───────┬───────────────────────┬─────────────────────┬───────┘
+        │                       │                     │
+ /api/* │                /app/* │ (WebSocket)         │ /*
+        ▼                       ▼                     ▼
+┌──────────────────┐  eventos  ┌──────────────────┐  ┌────────────────────────┐
+│   API (Laravel)  │──────────▶│ Reverb (Laravel) │  │  Frontend (React/Vite) │
+│      :8000       │           │      :8080       │  │ (static files em prod) │
+└────────┬─────────┘           └──────────────────┘  └────────────────────────┘
+         │
+         ▼
+┌──────────────────┐
+│  PostgreSQL 16   │
+│      :5432       │
+└──────────────────┘
 ```
 
 ---
@@ -37,6 +37,7 @@ Sistema multi-repo containerizado com deploy automatizado na AWS.
 |--------|------------|
 | Reverse Proxy | Caddy (auto-TLS) |
 | Backend | Laravel + PHP |
+| Tempo real | Laravel Reverb (WebSocket, protocolo Pusher) |
 | Frontend | React + Vite + TypeScript |
 | Banco de Dados | PostgreSQL 16 |
 | Containerização | Docker + Docker Compose |
@@ -62,6 +63,7 @@ projeto-unifil-fe           → Frontend React
 |-----------|--------|-------|
 | `caddy` | `ghcr.io/zyonzarhaf/unifil-caddy` | 80, 443 |
 | `api` | `ghcr.io/zyonzarhaf/unifil-api` | 8000 (interno) |
+| `reverb` | mesma imagem da API (`php artisan reverb:start`) | 8080 (interno) |
 | `db` | `postgres:16-alpine` | 5432 (interno) |
 
 ---

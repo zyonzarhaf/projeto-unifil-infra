@@ -26,7 +26,7 @@ O sistema utiliza **JSON Web Tokens (JWT)** para autenticação stateless.
 | `usuario_sobrenome` | Sobrenome do usuário |
 | `usuario_usuario` | Username |
 | `usuario_email` | Email |
-| `usuario_papel` | Role atual (no contexto da organização) |
+| `usuario_papel` | Papel na organização da sessão (`super-administrador` no backoffice) |
 | `organizacao_id` | ID da organização selecionada |
 | `organizacao_nome` | Nome da organização |
 | `projeto_id` | ID do projeto selecionado |
@@ -40,7 +40,7 @@ O claim `permissions` é comprimido com DEFLATE e codificado em base64url para r
 
 ### Proteção CSRF
 
-O JWT inclui um `csrf_token`. O frontend extrai esse token do cookie `token_payload` e envia no header `X-CSRF-TOKEN`. Requests mutáveis (POST, PUT, DELETE) são validados pelo middleware `VerifyJwtCsrfToken`.
+O JWT inclui um `csrf_token`. O frontend extrai esse token do cookie `token_payload` e envia no header `X-XSRF-TOKEN`. Requests mutáveis (POST, PUT, DELETE) são validados pelo middleware `VerifyJwtCsrfToken`.
 
 ---
 
@@ -50,17 +50,17 @@ Implementado com **Spatie Laravel Permission** com suporte a Teams.
 
 ### Roles
 
-| Role | Escopo | Permissões |
+| Papel | Escopo | Permissões |
 |------|--------|------------|
-| `super-admin` | Global | Acesso total, cross-organização |
-| `admin` | Organização | CRUD completo no contexto |
-| `membro` | Organização | Operações básicas |
+| `super-administrador` | Backoffice (team `0`, sem organização na sessão) | Organizações e usuários de todas as organizações; não acessa dados das organizações |
+| `administrador` | Organização | CRUD completo no contexto; cria membros e administradores, altera e exclui só membros |
+| `membro` | Organização | CRUD de projetos, tarefas, etapas, status, papéis e comentários; só lê metodologias |
 
 ### Permissões
 
-Usam padrão wildcard: `usuarios.*`, `projetos.*`, etc.
+Usam padrão wildcard em português: `projetos.*`, `tarefas.listar`, `usuarios.criar`, etc. (`listar`, `visualizar`, `criar`, `atualizar`, `excluir`).
 
-Permissão especial: `usuarios.access-cross-organizacao` permite visualizar dados de outras organizações.
+Permissões especiais: `usuarios.*-entre-organizacoes` (usuários de qualquer organização) e `backoffice.acessar` (identifica o super-administrador para o front).
 
 ---
 
@@ -73,16 +73,16 @@ O JWT carrega o `organizacao_id` do contexto atual.
 ### Troca de Contexto
 
 ```
-POST /api/organizacao-context
-├── Valida acesso à organização
-├── Invalida token atual
-└── Gera novo JWT com novo contexto
+GET  /api/sessao/organizacao (ou /projeto)
+└── Organizações do usuário (+ projetos da organização da sessão)
 
-POST /api/projeto-context
-├── Valida acesso ao projeto
+POST /api/sessao/organizacao (ou /projeto)  { organizacao_id?, projeto_id? }
+├── Valida acesso à organização e ao projeto
 ├── Invalida token atual
-└── Gera novo JWT com novo contexto
+└── Gera novo JWT com novo contexto (projeto omitido = sem projeto)
 ```
+
+O super-administrador não seleciona organização nem projeto (403).
 
 ### Filtragem Automática
 
@@ -95,9 +95,11 @@ POST /api/projeto-context
 | Nível | Middlewares | Exemplos |
 |-------|-------------|----------|
 | Público | - | `/login`, `/forgot-password` |
-| Autenticado | `auth:api` | `/logout`, `/perfil` |
-| + Organização | `require.organizacao` | `/projetos`, `/metodologias` |
-| + Projeto | `require.projeto` | `/tarefas`, `/comentarios` |
+| Autenticado | `auth:api` | `/logout`, `/sessao/*`, `/usuarios`, `/organizacoes` |
+| + Organização | `require.organizacao` | `/projetos`, `/metodologias`, `/etapas` |
+| + Projeto | `require.projeto` | `/tarefas`, `/comentarios`, `/status`, `/papeis`, `/canvas`, `/broadcasting/auth` |
+
+Qualquer usuário vê e edita os próprios dados em `GET|PUT /api/usuarios/{id}` (sem alterar papel ou organizações).
 
 ---
 

@@ -36,24 +36,23 @@ cd projeto-unifil-infra
 cp .env.example .env
 ```
 
-Gere as chaves necessárias:
+Gere as chaves (só precisa de `openssl`, sem PHP):
 
 ```bash
-# Gerar APP_KEY (requer PHP instalado localmente ou use o container)
-docker run --rm -v $(pwd)/../projeto-unifil-general-api:/app -w /app composer:2 \
-  sh -c "composer install -q && php artisan key:generate --show"
-
-# Gerar JWT_SECRET
-docker run --rm -v $(pwd)/../projeto-unifil-general-api:/app -w /app composer:2 \
-  sh -c "php artisan jwt:secret --show"
+echo "APP_KEY=base64:$(openssl rand -base64 32)"
+echo "JWT_SECRET=$(openssl rand -hex 32)"
+echo "REVERB_APP_KEY=$(openssl rand -hex 16)"
+echo "REVERB_APP_SECRET=$(openssl rand -hex 16)"
 ```
 
-Edite o arquivo `.env` e substitua os valores de `APP_KEY` e `JWT_SECRET` pelos gerados.
+Edite o arquivo `.env` e substitua `APP_KEY`, `JWT_SECRET`, `REVERB_APP_KEY` e `REVERB_APP_SECRET` pelos valores gerados.
+
+O `.env` já traz `COMPOSE_FILE` apontando para `docker-compose.yml` e `docker-compose.dev.yml`, então todos os comandos `docker compose` abaixo usam o ambiente de desenvolvimento sem precisar de `-f`.
 
 ### 3. Subir os containers
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+docker compose up --build
 ```
 
 ### 4. Executar migrations e seeders
@@ -72,6 +71,13 @@ docker compose exec api php artisan db:seed
 
 - **Frontend**: http://localhost:8080
 - **API**: http://localhost:8080/api
+
+Usuários criados pelo seed (senha `12345678`):
+
+| E-mail | Papel |
+|--------|-------|
+| `admin@test.com` | Administrador da "Organização Padrão" |
+| `superadmin@test.com` | Super-administrador (backoffice: organizações e usuários) |
 
 ## Comandos Úteis
 
@@ -96,9 +102,23 @@ docker compose exec api php artisan <comando>
 # Composer
 docker compose exec api composer <comando>
 
-# Testes
-docker compose exec api php artisan test
 ```
+
+### Testes do backend
+
+A imagem da API não tem as dependências de teste, e os testes **apagam o banco** que usam (`RefreshDatabase`). Rode-os num banco separado, com uma cópia do código dentro de um container descartável:
+
+```bash
+# Uma vez: cria o banco de testes
+docker compose exec db createdb -U laravel projeto_unifil_testes
+
+docker compose run --rm --no-deps \
+  -v "$(pwd)/../projeto-unifil-general-api:/src:ro" \
+  -e DB_DATABASE=projeto_unifil_testes \
+  api sh -c "cp -a /src/. /app && touch .env && composer install -q && php artisan test"
+```
+
+Nunca rode `php artisan test` contra o banco `projeto_unifil`.
 
 ### Executar comandos no frontend
 
@@ -142,6 +162,7 @@ docker compose up --build frontend
 │                     Caddy (Reverse Proxy)                   │
 │                                                             │
 │   /api/*  ──────────────────────▶  api:8000 (Laravel)       │
+│   /app/*  ──────────────────────▶  reverb:8080 (WebSocket)  │
 │   /*      ──────────────────────▶  frontend:5173 (Vite)     │
 └─────────────────────────────────────────────────────────────┘
                               │
@@ -159,6 +180,7 @@ docker compose up --build frontend
 |---------|-----------|---------------|---------------|
 | caddy | Reverse proxy | 80 | 8080 |
 | api | Backend Laravel (PHP 8.4) | 8000 | - |
+| reverb | WebSocket (Laravel Reverb), tempo real do canvas | 8080 | - |
 | frontend | Frontend React (Vite) | 5173 | - |
 | db | PostgreSQL 16 | 5432 | 5433 |
 
@@ -176,10 +198,11 @@ docker compose exec db psql -U laravel -d projeto_unifil
 
 ### Erro de permissão no frontend (node_modules)
 
+O `node_modules` fica num volume anônimo do container `frontend`; recrie o container junto com ele:
+
 ```bash
-docker compose down
-docker volume rm projeto-unifil-infra_node_modules 2>/dev/null || true
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build frontend
+docker compose rm -sfv frontend
+docker compose up --build -d frontend
 ```
 
 ### Banco de dados não conecta
@@ -205,7 +228,7 @@ docker compose exec db pg_isready -U laravel
 ```bash
 docker compose down -v
 docker system prune -f
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+docker compose up --build
 ```
 
 ## Documentação Adicional
@@ -217,3 +240,5 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ## Produção
 
 O deploy em produção é automatizado via GitHub Actions. Consulte os workflows em `.github/workflows/` para detalhes.
+
+O tempo real (Reverb) exige três secrets no repositório, além dos já existentes: `REVERB_APP_ID`, `REVERB_APP_KEY` e `REVERB_APP_SECRET` (gere com `openssl rand -hex 16`). A mesma `REVERB_APP_KEY` é pública e vai no build do frontend.

@@ -10,61 +10,26 @@
 | **Metodologia** | Templates de metodologia de gestão (ex: Scrum, Kanban) |
 | **Etapa** | Fases que compõem uma metodologia |
 | **Tarefa** | Unidades de trabalho dentro de projetos |
-| **Status** | Estados possíveis para projetos e tarefas |
-| **Papel** | Funções que usuários podem exercer em projetos |
+| **Status** | Estados possíveis para projetos e tarefas (da organização ou de um projeto) |
+| **Papel** | Funções exercidas em projetos (da organização ou de um projeto) |
 | **Comentario** | Comentários em tarefas (com suporte a respostas) |
+| **CanvasVinculo** | Entidades referenciadas pelos nós do canvas de um projeto (derivada de `projetos.canvas_state`) |
 
 ---
 
-## Diagrama
+## Diagramas
 
-```
-┌─────────────┐                              ┌───────────┐
-│ Organizacao │                              │  Usuario  │
-└──────┬──────┘                              └─────┬─────┘
-       │                                           │
-       │ 1:N                           ┌───────────┼───────────┬─────────────┐
-       ▼                               │           │           │             │
-┌────────────────────────┐             │      N:1  │      N:1  │        N:1  │
-│ organizacoes_usuarios  │─────────────┘           │           │             │
-└────────────────────────┘                         │           │             │
-                                                   │           │             │
-┌──────────────┐     ┌───────────┐                 │           │             │
-│ Metodologia  │     │  Status   │                 │           │             │
-└──────┬───────┘     └─────┬─────┘                 │           │             │
-       │ 1:N           1:N │                       │           │             │
-       │                   │                       │           │             │
-       │     ┌─────────────┘                       │           │             │
-       │     │                                     │           │             │
-       ▼     ▼                                     │           │             │
-┌─────────────────┐                                │           │             │
-│     Projeto     │◀───────────────────────────┐   │           │             │
-└───────┬─────────┘                            │   │           │             │
-        │                                  N:1 │   │           │             │
-        ├─────────────────┬────────────────────┼───┘           │             │
-        │ 1:N             │ 1:N            1:N │                │             │
-        │                 │                    │                │             │
-        ▼                 ▼                    │                │             │
-┌───────────┐     ┌────────────────────────┐   │                │             │
-│   Etapa   │     │   projetos_usuarios    │   │                │             │
-└─────┬─────┘     └────────────────────────┘   │                │             │
-      │ 1:N                                    │                │             │
-      │           ┌───────────┐                │                │             │
-      │           │  Status   │           ┌────┴────┐           │             │
-      │           └─────┬─────┘           │  Papel  │           │             │
-      │             1:N │                 └─────────┘           │             │
-      ▼                 ▼                                       │             │
-┌─────────────────────────┐                                     │             │
-│         Tarefa          │─────────────────────────────────────┘             │
-└───────────┬─────────────┘ (responsavel)                                     │
-            │ 1:N                                                             │
-            ▼                                                                 │
-┌─────────────────────────┐                                                   │
-│       Comentario        │───────────────────────────────────────────────────┘
-└───────────┬─────────────┘ (autor)
-            │
-            └────▶ Comentario (parent - self N:1)
-```
+Fontes PlantUML em [`diagramas/`](diagramas/) (`.puml`), lidas do banco em 2026-11-27. Para regerar os PNG:
+`docker run --rm -v "$PWD/docs/diagramas":/data -w /data plantuml/plantuml -tpng *.puml`
+
+| Diagrama | Conteúdo |
+|----------|----------|
+| [Classes](diagramas/classes.png) | Models Eloquent, herança, traits e associações |
+| [DER](diagramas/der.png) | Modelo entidade-relacionamento (notação de Chen) |
+| [Relacional conceitual](diagramas/relacional-conceitual.png) | Entidades, atributos e cardinalidades |
+| [Relacional lógico](diagramas/relacional-logico.png) | Tabelas, tipos, PK/FK e restrições do PostgreSQL |
+
+![Relacional lógico](diagramas/relacional-logico.png)
 
 ### Entidades Associativas
 
@@ -77,4 +42,12 @@
 
 ## Multi-tenancy
 
-Todas as entidades (exceto Usuario e Organizacao) estendem `OrganizacaoModel`, que aplica automaticamente um filtro global (`OrganizacaoScope`) baseado na organização do contexto atual. Isso garante isolamento de dados entre organizações.
+Todas as entidades (exceto Usuario, Organizacao e CanvasVinculo) estendem `OrganizacaoModel`, que aplica automaticamente um filtro global (`OrganizacaoScope`) baseado na organização do contexto atual. Isso garante isolamento de dados entre organizações.
+
+`organizacao_id` é obrigatório e chave estrangeira (`RESTRICT`): excluir uma organização com usuários ou dados vinculados retorna 409.
+
+Tarefa, Status, Papel e Comentario também são filtrados pelo projeto da sessão (`FiltersByProjeto`); Status e Papel com `projeto_id` nulo valem para a organização inteira.
+
+## Canvas
+
+Cada projeto tem um canvas (`projetos.canvas_state`, JSON). Os nós podem referenciar projeto, metodologia, etapa, tarefa, status, papel ou usuário; essas referências ficam em `canvas_vinculos`. Entidade referenciada não pode ser excluída (409) até ser desvinculada no canvas.

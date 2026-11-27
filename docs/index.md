@@ -2,7 +2,7 @@
 
 ## Conteúdo
 
-- [Modelo de Domínio](dominio.md) — Entidades, relacionamentos e cardinalidades
+- [Modelo de Domínio](dominio.md) — Entidades, relacionamentos, cardinalidades e diagramas (classes, DER, relacional)
 - [Autenticação e Controle de Acesso](autenticacao.md) — JWT, RBAC e multi-tenancy
 - [Arquitetura](arquitetura.md) — Infraestrutura, contêiners e deploy
 
@@ -12,7 +12,7 @@
 
 **Stack:** Laravel + React + PostgreSQL + Docker
 
-**Arquitetura:** Multi-repo com 3 containers (Caddy, API, DB)
+**Arquitetura:** Multi-repo com 4 containers (Caddy, API, Reverb, DB)
 
 **Deploy:** GitHub Actions → AWS EC2 via SSM
 
