@@ -10,6 +10,7 @@ services:
       - caddy_config:/config
     depends_on:
       - api
+      - reverb
       - frontend
 
   frontend:
@@ -21,3 +22,7 @@ services:
       - /app/node_modules
     environment:
       VITE_API_BASE: http://localhost:8080/api
+      VITE_REVERB_APP_KEY: ${REVERB_APP_KEY}
+      VITE_REVERB_HOST: localhost
+      VITE_REVERB_PORT: 8080
+      VITE_REVERB_SCHEME: http

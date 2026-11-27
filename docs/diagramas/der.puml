@@ -1,0 +1,181 @@
+@startchen der
+' DER (notação de Chen): modelo conceitual do domínio
+title DER — Modelo Entidade-Relacionamento
+
+entity ORGANIZACAO {
+  id <<key>>
+  nome
+  slug
+  email
+  cpf_cnpj
+}
+
+entity USUARIO {
+  id <<key>>
+  nome
+  sobrenome
+  usuario
+  email
+  senha
+}
+
+entity PAPEL_DE_ACESSO {
+  id <<key>>
+  nome
+}
+
+entity PERMISSAO {
+  id <<key>>
+  nome
+}
+
+entity PROJETO {
+  id <<key>>
+  titulo
+  descricao
+  data_inicio
+  data_fim
+  data_vencimento
+  canvas
+}
+
+entity METODOLOGIA {
+  id <<key>>
+  descricao
+}
+
+entity ETAPA {
+  id <<key>>
+  descricao
+  ordem
+  duracao
+}
+
+entity TAREFA {
+  id <<key>>
+  titulo
+  descricao
+  data_inicio
+  data_fim
+  prioridade
+  horas_gastas
+}
+
+entity STATUS {
+  id <<key>>
+  descricao
+}
+
+entity PAPEL {
+  id <<key>>
+  descricao
+}
+
+entity COMENTARIO {
+  id <<key>>
+  conteudo
+  data_criacao
+  data_exclusao
+}
+
+entity VINCULO_CANVAS <<weak>> {
+  tipo_entidade <<key>>
+  id_entidade <<key>>
+}
+
+relationship PARTICIPA {
+}
+relationship EXERCE {
+}
+relationship CONCEDE {
+}
+relationship POSSUI_PROJETO {
+}
+relationship POSSUI_METODOLOGIA {
+}
+relationship POSSUI_STATUS {
+}
+relationship POSSUI_PAPEL {
+}
+relationship SEGUE {
+}
+relationship COMPOE {
+}
+relationship TEM_SITUACAO {
+}
+relationship INTEGRA {
+}
+relationship CONTEM {
+}
+relationship ESTA_EM {
+}
+relationship PERTENCE_A_ETAPA {
+}
+relationship RESPONSAVEL {
+}
+relationship DEFINE_STATUS {
+}
+relationship DEFINE_PAPEL {
+}
+relationship COMENTA {
+}
+relationship ESCREVE {
+}
+relationship RESPONDE {
+}
+relationship REFERENCIA <<identifying>> {
+}
+
+ORGANIZACAO -N- PARTICIPA
+PARTICIPA -N- USUARIO
+
+USUARIO -N- EXERCE
+EXERCE -N- ORGANIZACAO
+EXERCE -1- PAPEL_DE_ACESSO
+
+PAPEL_DE_ACESSO -N- CONCEDE
+CONCEDE -N- PERMISSAO
+
+ORGANIZACAO -1- POSSUI_PROJETO
+POSSUI_PROJETO =N= PROJETO
+ORGANIZACAO -1- POSSUI_METODOLOGIA
+POSSUI_METODOLOGIA =N= METODOLOGIA
+ORGANIZACAO -1- POSSUI_STATUS
+POSSUI_STATUS =N= STATUS
+ORGANIZACAO -1- POSSUI_PAPEL
+POSSUI_PAPEL =N= PAPEL
+
+PROJETO =N= SEGUE
+SEGUE -1- METODOLOGIA
+METODOLOGIA -1- COMPOE
+COMPOE =N= ETAPA
+PROJETO =N= TEM_SITUACAO
+TEM_SITUACAO -1- STATUS
+
+USUARIO -N- INTEGRA
+INTEGRA -N- PROJETO
+
+PROJETO -1- CONTEM
+CONTEM =N= TAREFA
+TAREFA =N= ESTA_EM
+ESTA_EM -1- STATUS
+TAREFA -N- PERTENCE_A_ETAPA
+PERTENCE_A_ETAPA -(0,1)- ETAPA
+USUARIO -(0,1)- RESPONSAVEL
+RESPONSAVEL -N- TAREFA
+
+PROJETO -(0,1)- DEFINE_STATUS
+DEFINE_STATUS -N- STATUS
+PROJETO -(0,1)- DEFINE_PAPEL
+DEFINE_PAPEL -N- PAPEL
+
+TAREFA -1- COMENTA
+COMENTA =N= COMENTARIO
+USUARIO -1- ESCREVE
+ESCREVE =N= COMENTARIO
+COMENTARIO -(0,1)- RESPONDE
+RESPONDE -N- COMENTARIO
+
+PROJETO -1- REFERENCIA
+REFERENCIA =N= VINCULO_CANVAS
+@endchen

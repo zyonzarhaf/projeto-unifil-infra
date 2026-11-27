@@ -1,0 +1,127 @@
+@startuml relacional-conceitual
+' Modelo relacional conceitual (notação pé de galinha): entidades,
+' atributos e cardinalidades, sem chaves estrangeiras nem tipos
+title Modelo Relacional Conceitual
+hide circle
+skinparam linetype ortho
+
+entity Organizacao {
+  * identificador
+  --
+  nome
+  slug
+  email
+  cpf_cnpj
+}
+
+entity Usuario {
+  * identificador
+  --
+  nome
+  sobrenome
+  usuario
+  email
+  senha
+}
+
+entity "Papel de acesso" as PapelDeAcesso {
+  * identificador
+  --
+  nome (super-administrador,
+  administrador, membro)
+}
+
+entity Permissao {
+  * identificador
+  --
+  nome
+}
+
+entity Projeto {
+  * identificador
+  --
+  titulo
+  descricao
+  data_inicio
+  data_fim
+  data_vencimento
+  canvas
+}
+
+entity Metodologia {
+  * identificador
+  --
+  descricao
+}
+
+entity Etapa {
+  * identificador
+  --
+  descricao
+  ordem
+  duracao
+}
+
+entity Tarefa {
+  * identificador
+  --
+  titulo
+  descricao
+  data_inicio
+  data_fim
+  prioridade
+  horas_gastas
+}
+
+entity Status {
+  * identificador
+  --
+  descricao
+}
+
+entity Papel {
+  * identificador
+  --
+  descricao
+}
+
+entity Comentario {
+  * identificador
+  --
+  conteudo
+  data_criacao
+  data_exclusao
+}
+
+entity "Vínculo do canvas" as VinculoCanvas {
+  * tipo_entidade
+  * id_entidade
+}
+
+Organizacao }o--o{ Usuario : participa
+Usuario }o--o{ PapelDeAcesso : exerce\n(por organização)
+PapelDeAcesso }o--o{ Permissao : concede
+
+Organizacao ||--o{ Projeto : possui
+Organizacao ||--o{ Metodologia : possui
+Organizacao ||--o{ Status : possui
+Organizacao ||--o{ Papel : possui
+
+Metodologia ||--o{ Projeto : segue
+Metodologia ||--o{ Etapa : compõe
+Status ||--o{ Projeto : situação
+Projeto }o--o{ Usuario : integra
+
+Projeto ||--o{ Tarefa : contém
+Projeto |o--o{ Status : define
+Projeto |o--o{ Papel : define
+Etapa |o--o{ Tarefa : agrupa
+Status ||--o{ Tarefa : situação
+Usuario |o--o{ Tarefa : responsável
+
+Tarefa ||--o{ Comentario : recebe
+Usuario ||--o{ Comentario : escreve
+Comentario |o--o{ Comentario : responde
+
+Projeto ||--o{ VinculoCanvas : referencia
+@enduml

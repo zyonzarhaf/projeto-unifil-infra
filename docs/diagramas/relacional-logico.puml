@@ -1,0 +1,226 @@
+@startuml relacional-logico
+' Modelo relacional lógico: tabelas do banco (PostgreSQL), tipos, chaves
+' e restrições. Lido do banco do contêiner em 2026-11-27, após as migrations
+' de correção (FK de organização, PK dos papéis, colunas sem uso removidas).
+' Fora do diagrama: tabelas de infraestrutura do Laravel (migrations, cache,
+' cache_locks, jobs, job_batches, failed_jobs, sessions, password_reset_tokens)
+title Modelo Relacional Lógico
+hide circle
+skinparam linetype ortho
+
+entity organizacoes {
+  * id : serial <<PK>>
+  --
+  nome : varchar(100)
+  slug : varchar(255)
+  email : varchar(100)
+  cpf_cnpj : varchar(18)
+  created_at, updated_at : timestamp
+}
+
+entity usuarios {
+  * id : bigserial <<PK>>
+  --
+  * nome : varchar(255)
+  * sobrenome : varchar(255)
+  * usuario : varchar(255)
+  * email : varchar(255) <<UQ>>
+  * password : varchar(255)
+  email_verified_at : timestamp
+  remember_token : varchar(100)
+  created_at, updated_at : timestamp
+}
+
+entity organizacoes_usuarios {
+  * id : bigserial <<PK>>
+  --
+  * organizacao_id : integer <<FK>> CASCADE
+  * usuario_id : bigint <<FK>> CASCADE
+  created_at, updated_at : timestamp
+  ..
+  UQ (organizacao_id, usuario_id)
+}
+
+entity roles {
+  * id : bigserial <<PK>>
+  --
+  * name : varchar(255)
+  * guard_name : varchar(255)
+  team_id : bigint
+  created_at, updated_at : timestamp
+  ..
+  UQ (team_id, name, guard_name)
+}
+
+entity permissions {
+  * id : bigserial <<PK>>
+  --
+  * name : varchar(255)
+  * guard_name : varchar(255)
+  created_at, updated_at : timestamp
+  ..
+  UQ (name, guard_name)
+}
+
+entity model_has_roles {
+  * team_id : bigint <<PK, FK lógica>>
+  * role_id : bigint <<PK, FK>>
+  * model_id : bigint <<PK, FK lógica>>
+  * model_type : varchar(255) <<PK>>
+  ..
+  team_id 0 = backoffice
+}
+
+entity model_has_permissions {
+  * team_id : bigint <<PK>>
+  * permission_id : bigint <<PK, FK>>
+  * model_id : bigint <<PK>>
+  * model_type : varchar(255) <<PK>>
+}
+
+entity role_has_permissions {
+  * permission_id : bigint <<PK, FK>>
+  * role_id : bigint <<PK, FK>>
+}
+
+entity metodologias {
+  * id : bigserial <<PK>>
+  --
+  * descricao : varchar(255)
+  * organizacao_id : integer <<FK>> RESTRICT
+  created_at, updated_at : timestamp
+}
+
+entity etapas {
+  * id : bigserial <<PK>>
+  --
+  * metodologia_id : bigint <<FK>> RESTRICT
+  * descricao : varchar(255)
+  ordem : integer
+  duracao : integer
+  * organizacao_id : integer <<FK>> RESTRICT
+  created_at, updated_at : timestamp
+}
+
+entity status {
+  * id : bigserial <<PK>>
+  --
+  * descricao : varchar(255)
+  projeto_id : bigint <<FK>> CASCADE
+  * organizacao_id : integer <<FK>> RESTRICT
+  created_at, updated_at : timestamp
+}
+
+entity projetos {
+  * id : bigserial <<PK>>
+  --
+  * metodologia_id : bigint <<FK>> RESTRICT
+  * status_id : bigint <<FK>> RESTRICT
+  * titulo : varchar(255)
+  descricao : text
+  data_inicio : date
+  data_fim : date
+  data_vencimento : date
+  canvas_state : jsonb
+  * organizacao_id : integer <<FK>> RESTRICT
+  created_at, updated_at : timestamp
+}
+
+entity projetos_usuarios {
+  * id : bigserial <<PK>>
+  --
+  * projeto_id : bigint <<FK>> CASCADE
+  * usuario_id : bigint <<FK>> CASCADE
+  created_at, updated_at : timestamp
+  ..
+  UQ (projeto_id, usuario_id)
+}
+
+entity papeis {
+  * id : bigserial <<PK>>
+  --
+  * descricao : varchar(255)
+  projeto_id : bigint <<FK>> CASCADE
+  * organizacao_id : integer <<FK>> RESTRICT
+  created_at, updated_at : timestamp
+}
+
+entity tarefas {
+  * id : bigserial <<PK>>
+  --
+  * projeto_id : bigint <<FK>> CASCADE
+  * status_id : bigint <<FK>> RESTRICT
+  usuario_id : bigint <<FK>> RESTRICT
+  etapa_id : bigint <<FK>> SET NULL
+  * titulo : varchar(255)
+  descricao : text
+  data_inicio : date
+  data_fim : date
+  prioridade : varchar(50)
+  horas_gastas : decimal(8,2)
+  * organizacao_id : integer <<FK>> RESTRICT
+  created_at, updated_at : timestamp
+}
+
+entity comentarios {
+  * id : bigserial <<PK>>
+  --
+  * tarefa_id : bigint <<FK>> CASCADE
+  * user_id : bigint <<FK>> RESTRICT
+  parent_id : bigint <<FK>> SET NULL
+  projeto_id : bigint <<FK>> CASCADE
+  * conteudo : text
+  * organizacao_id : integer <<FK>> RESTRICT
+  created_at, updated_at, deleted_at : timestamp
+}
+
+entity canvas_vinculos {
+  * id : bigserial <<PK>>
+  --
+  * projeto_id : bigint <<FK>> CASCADE
+  * entity_type : varchar(30)
+  * entity_id : bigint
+  ..
+  UQ (projeto_id, entity_type, entity_id)
+  IX (entity_type, entity_id)
+}
+
+organizacoes ||--o{ organizacoes_usuarios
+usuarios ||--o{ organizacoes_usuarios
+roles ||--o{ model_has_roles
+usuarios ||..o{ model_has_roles
+organizacoes |o..o{ model_has_roles
+permissions ||--o{ model_has_permissions
+roles ||--o{ role_has_permissions
+permissions ||--o{ role_has_permissions
+
+organizacoes ||--o{ metodologias
+organizacoes ||--o{ projetos
+metodologias ||--o{ etapas
+metodologias ||--o{ projetos
+status ||--o{ projetos
+projetos |o--o{ status
+projetos |o--o{ papeis
+projetos ||--o{ projetos_usuarios
+usuarios ||--o{ projetos_usuarios
+projetos ||--o{ tarefas
+status ||--o{ tarefas
+usuarios |o--o{ tarefas
+etapas |o--o{ tarefas
+tarefas ||--o{ comentarios
+usuarios ||--o{ comentarios
+comentarios |o--o{ comentarios
+projetos |o--o{ comentarios
+projetos ||--o{ canvas_vinculos
+
+legend right
+  Linha cheia: chave estrangeira no banco
+  Linha tracejada: FK lógica (sem constraint)
+  organizacao_id em etapas, status, papeis,
+  tarefas e comentarios também é FK para
+  organizacoes (omitida das linhas)
+  canvas_vinculos.entity_id: polimórfica
+  (projeto, metodologia, etapa, tarefa,
+  status, papel, usuario)
+endlegend
+@enduml

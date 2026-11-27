@@ -1,0 +1,151 @@
+@startuml classes
+' Diagrama de classes: models Eloquent da API (app/Models)
+title Diagrama de Classes — Models da API
+hide empty members
+skinparam classAttributeIconSize 0
+skinparam nodesep 60
+skinparam ranksep 70
+
+package "Laravel / Spatie" #EEEEEE {
+  abstract class Model
+  abstract class Authenticatable
+  class Role <<Spatie>> {
+    id: int
+    name: string
+    guard_name: string
+    team_id: int
+  }
+  class Permission <<Spatie>> {
+    id: int
+    name: string
+    guard_name: string
+  }
+}
+
+abstract class OrganizacaoModel {
+  ' OrganizacaoScope: filtra pela organização da sessão
+  ' e preenche organizacao_id na criação
+}
+
+class Organizacao {
+  id: int
+  nome: string
+  slug: string
+  email: string
+  cpf_cnpj: string
+  --
+  temVinculos(): bool
+}
+
+class Usuario <<HasRoles, ReferenciavelPeloCanvas>> {
+  id: int
+  nome: string
+  sobrenome: string
+  usuario: string
+  email: string
+  password: string
+  --
+  isSuperAdministrador(): bool
+  papelNaOrganizacaoAtual(): string
+}
+
+class Projeto <<ReferenciavelPeloCanvas>> {
+  id: int
+  organizacao_id: int
+  titulo: string
+  descricao: text
+  data_inicio: date
+  data_fim: date
+  data_vencimento: date
+  canvas_state: json
+}
+
+class Metodologia <<ReferenciavelPeloCanvas>> {
+  id: int
+  organizacao_id: int
+  descricao: string
+}
+
+class Etapa <<ReferenciavelPeloCanvas>> {
+  id: int
+  organizacao_id: int
+  descricao: string
+  ordem: int
+  duracao: int
+}
+
+class Tarefa <<FiltersByProjeto, ReferenciavelPeloCanvas>> {
+  id: int
+  organizacao_id: int
+  titulo: string
+  descricao: text
+  data_inicio: date
+  data_fim: date
+  prioridade: string
+  horas_gastas: float
+}
+
+class Status <<FiltersByProjeto, ReferenciavelPeloCanvas>> {
+  id: int
+  organizacao_id: int
+  descricao: string
+}
+
+class Papel <<FiltersByProjeto, ReferenciavelPeloCanvas>> {
+  id: int
+  organizacao_id: int
+  descricao: string
+}
+
+class Comentario <<FiltersByProjeto, SoftDeletes>> {
+  id: int
+  organizacao_id: int
+  conteudo: text
+  created_at: datetime
+  deleted_at: datetime
+}
+
+class CanvasVinculo {
+  id: int
+  entity_type: string
+  entity_id: int
+}
+
+Model <|-- OrganizacaoModel
+Model <|-- Organizacao
+Model <|-- CanvasVinculo
+Authenticatable <|-- Usuario
+OrganizacaoModel <|-- Projeto
+OrganizacaoModel <|-- Metodologia
+OrganizacaoModel <|-- Etapa
+OrganizacaoModel <|-- Tarefa
+OrganizacaoModel <|-- Status
+OrganizacaoModel <|-- Papel
+OrganizacaoModel <|-- Comentario
+
+Organizacao "*" -- "*" Usuario : membros >
+Usuario "*" -- "*" Role : papel por organização\n(team = organização) >
+Role "*" -- "*" Permission
+
+Metodologia "1" -- "*" Projeto
+Status "1" -- "*" Projeto : situação <
+Metodologia "1" -- "*" Etapa
+Projeto "*" -- "*" Usuario : participantes >
+Projeto "1" -- "*" Tarefa
+Projeto "0..1" -- "*" Status : próprios do projeto\n(nulo = da organização) >
+Projeto "0..1" -- "*" Papel
+Projeto "1" -- "*" CanvasVinculo : vínculos do canvas >
+Etapa "0..1" -- "*" Tarefa
+Status "1" -- "*" Tarefa
+Usuario "0..1" -- "*" Tarefa : responsável <
+Tarefa "1" -- "*" Comentario
+Usuario "1" -- "*" Comentario : autor <
+Comentario "0..1" -- "*" Comentario : respostas >
+
+note bottom of CanvasVinculo
+  Derivado de Projeto.canvas_state.
+  entity_type/entity_id apontam para
+  Projeto, Metodologia, Etapa, Tarefa,
+  Status, Papel ou Usuario.
+end note
+@enduml

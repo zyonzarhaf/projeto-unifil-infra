@@ -20,6 +20,7 @@ services:
       - caddy_config:/config
     depends_on:
       - api
+      - reverb
 
   db:
     image: postgres:16-alpine
@@ -53,10 +54,41 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       JWT_ALGO: ${JWT_ALGO}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      # Publica os eventos direto no Reverb, pela rede interna
+      BROADCAST_CONNECTION: reverb
+      REVERB_APP_ID: ${REVERB_APP_ID}
+      REVERB_APP_KEY: ${REVERB_APP_KEY}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET}
+      REVERB_HOST: reverb
+      REVERB_PORT: 8080
+      REVERB_SCHEME: http
     depends_on:
       - db
+      - reverb
     expose:
       - "8000"
+
+  # WebSocket (Laravel Reverb): mesma imagem da API; o front conecta pelo Caddy em /app
+  reverb:
+    build: ${API_PATH}
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    environment:
+      APP_NAME: ${APP_NAME}
+      APP_ENV: ${APP_ENV}
+      APP_KEY: ${APP_KEY}
+      APP_DEBUG: ${APP_DEBUG}
+      # O reverb:start lê o sinal de restart no cache, que fica no banco
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: ${DB_DATABASE}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      REVERB_APP_ID: ${REVERB_APP_ID}
+      REVERB_APP_KEY: ${REVERB_APP_KEY}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET}
+    expose:
+      - "8080"
 
 volumes:
   db_data:
