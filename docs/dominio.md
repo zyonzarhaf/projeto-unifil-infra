@@ -29,6 +29,20 @@ Fontes PlantUML em [`diagramas/`](diagramas/) (`.puml`), lidas do banco em 2026-
 | [Relacional conceitual](diagramas/relacional-conceitual.png) | Entidades, atributos e cardinalidades |
 | [Relacional lógico](diagramas/relacional-logico.png) | Tabelas, tipos, PK/FK e restrições do PostgreSQL |
 
+### Classes
+
+![Classes](diagramas/classes.png)
+
+### DER
+
+![DER](diagramas/der.png)
+
+### Relacional conceitual
+
+![Relacional conceitual](diagramas/relacional-conceitual.png)
+
+### Relacional lógico
+
 ![Relacional lógico](diagramas/relacional-logico.png)
 
 ### Entidades Associativas
