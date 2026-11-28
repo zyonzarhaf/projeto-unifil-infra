@@ -26,3 +26,39 @@ services:
       VITE_REVERB_HOST: localhost
       VITE_REVERB_PORT: 8080
       VITE_REVERB_SCHEME: http
+
+  # Banco de dev: a cada subida, o schema é apagado e recriado e a seed é reaplicada.
+  # Roda uma vez e termina; api e reverb só sobem depois que ela concluir com sucesso.
+  db:
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  seed:
+    build: ${API_PATH}
+    env_file: .env
+    environment:
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+    command: ["php", "artisan", "migrate:fresh", "--seed", "--force"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    depends_on: !override
+      db:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+
+  reverb:
+    depends_on: !override
+      db:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
