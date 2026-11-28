@@ -72,12 +72,18 @@ docker compose exec api php artisan db:seed
 - **Frontend**: http://localhost:8080
 - **API**: http://localhost:8080/api
 
-Usuários criados pelo seed (senha `12345678`):
+Dados criados pelo seed (senha `12345678` para todos os usuários):
 
 | E-mail | Papel |
 |--------|-------|
-| `admin@test.com` | Administrador da "Organização Padrão" |
 | `superadmin@test.com` | Super-administrador (backoffice: organizações e usuários) |
+| `admin@test.com` | Admin da "Nexa Software" |
+| `camila.rodrigues@test.com` | Admin da "Atlas Logística" |
+| `isabela.martins@test.com` | Admin da "Vértice Marketing" |
+
+Cada organização tem 6 usuários (1 administrador e 5 membros), os cadastros base
+(status, metodologias com etapas e papéis) e 3 projetos com tarefas, comentários e
+horas apontadas.
 
 ## Comandos Úteis
 
